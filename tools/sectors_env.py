@@ -383,7 +383,7 @@ def helicopter(s, x, y, a):
     with s.at((x, y, 0), a=a): # nose at -x
         L = [(-3.1, .05, .05, 1.15), (-2.9, .42, .36, 1.18), (-2.4, .78, .66, 1.28), (-1.6, 1.02, .92, 1.45), (-.4, 1.12, 1.05, 1.58), (1.0, 1.1, 1.05, 1.62), (1.9, .92, .86, 1.78), (2.6, .55, .52, 2.0), (3.3, .32, .32, 2.12), (5.4, .2, .22, 2.28), (7.3, .13, .15, 2.42)]; th = np.linspace(0, 2*PI, 25); se = lambda c: math.copysign(abs(c)**.78, c)
         P = np.array([[(u, w*se(math.sin(t)), c-h*se(math.cos(t))) for t in th] for u, w, h, c in L]); s.sheet(P, 'paint_dark', np.stack([P[..., 0], np.broadcast_to(th*.9, P.shape[:2])], -1)/1.6)
-        n = 9; W = [(-2.93, .40, .38, 1.2), (-2.4, .795, .68, 1.28), (-1.6, 1.035, .935, 1.45), (-.75, 1.105, 1.03, 1.55)]; t2 = np.linspace(PI*.42, PI*1.58, 15); Q = np.array([[(u, w*1.005*se(math.sin(t)), c-h*1.005*se(math.cos(t))) for t in t2] for u, w, h, c in W]); s.sheet(Q, 'glass')
+        n = 9; W = [(-2.93, .40, .38, 1.2), (-2.4, .795, .68, 1.28), (-1.6, 1.035, .935, 1.45), (-.75, 1.105, 1.03, 1.55)]; t2 = np.linspace(PI*.42, PI*1.58, 15); Q = np.array([[(u, w*1.005*se(math.sin(t)), c-h*1.005*se(math.cos(t))) for t in t2] for u, w, h, c in W]); s.sheet(Q, 'black'); s.sheet(np.array([[(u, w*1.012*se(math.sin(t)), c-h*1.012*se(math.cos(t))) for t in t2] for u, w, h, c in W]), 'glass')
         for t in (PI*.42, PI*.72, PI, PI*1.28, PI*1.58): s.tube([(u, w*1.01*se(math.sin(t)), c-h*1.01*se(math.cos(t))) for u, w, h, c in W], .025, 'paint_dark', 5, step=9)
         for q in (-1, 1):
             s.box((.35, q*1.1, 1.55), (1.7, .05, 1.35), 'paint_dark', .02, sub=.5); s.quad((.35, q*1.13, 1.82), X*-q, Z, 1.1, .62, 'glass_dirty'); s.box((1.05, q*1.14, 1.3), (.16, .03, .05), 'steel', .006)
@@ -426,7 +426,7 @@ def helipad():
     with s.at((52.4, 44.6, 0), a=.3): s.tube([(-1.1, 0, .95), (1.1, 0, .95)], .55, 'paint_yellow', 18, step=.5); s.box((0, 0, .32), (2.4, .9, .12), 'paint_dark', .02); [s.lathe([(.001, -.07), (.24, -.07), (.24, .07), (.001, .07)], 'rubber', (u, q*.5, .24), Y, seg=14) for u in (-.75, .75) for q in (-1, 1)]; s.box((1.35, 0, .85), (.4, .7, .7), 'paint', .02); s.tube([(1.5, .3, .7), (2.0, .7, .05), (3.0, .9, .04), (3.8, .2, .04), (4.6, .5, .04)], .035, 'rubber', 6, bend=.4); s.solid(-1.3, -.6, 1.6, .6, 0, 1.5); s.decal2(4, (0, -.556, .98), X, Z, .5, .5)
     s.box((51.2, 48.2, .6), (.5, 1.1, 1.2), 'paint_red', .03); s.solid(50.9, 47.6, 51.5, 48.8, 0, 1.2); s.crate(53.0, 59.6, 0, .2, 1.2, .8, .6, 'paint'); s.crate(54.4, 60.1, 0, -.2, .9, .7, .5, 'paint'); s.crate(66.6, 46.4, 0, .5, .8, .6, .5); s.papers(52, 43, 69, 60, 14, .006); s.drum(69.3, 46.2, 0, 'paint_yellow')
     s.woods(39, 36, 56.4, 40.0, 16, f=ht, dmin=2.4); s.woods(64, 36, 84, 40.0, 14, f=ht, dmin=2.4); s.woods(38, 41, 47, 78, 34, f=ht); s.woods(73, 41, 86, 78, 34, f=ht); s.woods(47, 64.6, 73, 78, 24, f=ht, big=(.7, 1.1)); s.weeds(57.6, 34.4, 62.4, 40, 10, k=(.25, .5)); s.weeds(x0+.4, y0+.4, x1-.4, y1-.4, 22, k=(.2, .45))
-    for p in ((66.6, 46.4, .52), (54.4, 60.1, .52), (51.6, 49.2, .02), (69.2, 60.2, .02), (57, 49, .02)): s.pt('item', *p)
+    for p in ((66.6, 46.4, .52), (54.65, 60.3, .52), (51.6, 49.2, .02), (69.2, 60.2, .02), (57, 49, .02)): s.pt('item', *p)
     kit(s, 'case', (56.4, 50.2, 0), .5); kit(s, 'aid', (55.7, 50.6, 0), 1.1); kit(s, 'radio', (54.3, 60.0, .5), 1); s.solid(56, 49.9, 56.8, 50.5, 0, .35); s.pt('note', 53.0, 59.6, .62); s.pt('lurk', 68.6, 57.6, 0); s.pt('lurk', 51.4, 57, 0); s.pt('lurk', 65.4, 42.6, 0); return s
 
 CAVE = [(42.6, -28.0, 2.0, 3.3), (39.5, -28.6, 1.9, 3.0), (36.4, -29.8, 1.8, 2.8), (33.4, -29.0, 2.2, 3.2), (30.6, -27.0, 3.3, 4.6), (27.8, -26.6, 3.4, 4.7), (25.2, -28.0, 2.3, 3.3), (22.8, -28.2, 1.7, 2.7), (20.6, -26.0, 1.6, 2.6), (19.2, -24.2, 1.35, 2.5), (17.9, -23.9, 1.1, 2.42)]
@@ -461,7 +461,7 @@ def cave():
     for _ in range(26): i = g.randrange(2, 60); q = g.uniform(-.8, .8); x, y, z = px[i]+n[i, 0]*w[i]*q, py[i]+n[i, 1]*w[i]*q, h[i]*math.sqrt(1-q*q)*.98; l = g.uniform(.4, 1.5); s.tube([V(x, y, z+.2), V(x+g.uniform(-.2, .2), y+g.uniform(-.2, .2), z-l*.4), V(x+g.uniform(-.35, .35), y+g.uniform(-.35, .35), z-l)], [.03, .018, .004], 'bark', 5, step=.3, caps=False)
     s.crate(27.2, -29.0, 0, .3, .9, .7, .6); s.crate(26.4, -24.9, 0, -.4, .8, .6, .5); s.drum(30.6, -29.4, 0, 'paint_dark'); s.lathe([(.17, 0), (.17, .02), (.15, .08), (.1, .15), (.001, .18)], 'paint_yellow', (27.15, -28.95, .6), seg=18); s.tube([(27.0, -28.95, .64), (27.1, -28.8, .8), (27.25, -28.8, .8), (27.3, -28.95, .64)], .014, 'black', 5, bend=.08); s.papers(26, -28.4, 31, -25.2, 8); s.box((29.6, -28.9, .03), (1.2, .1, .04), 'steel', .005, R=rotz(.7))
     s.doorway('W', 18.25, -23.9, 1.4, 2.35, 'rustwall'); s.surf((18.24, -26.5, 0), Y, Z, 5, 3.2, 'rustwall', [(1.9, 0, 3.3, 2.35)]); s.decal2(4, (18.27, -22.7, 1.6), Y, Z, .5, .5); s.light('fill', (29, -27, 3.9), (.9, .62, .4), 5, 0, 5, 'area'); s.light('mouth', (41.6, -28, 1.8), (.55, .72, 1), 16, 0, 2.6, 'area', d=(-1, 0, 0)); s.lathe([(.06, 0), (.05, .09), (.001, .12)], 'e_red2', (18.3, -25.0, 2.5), X, seg=12); s.light('alarm', (18.8, -25, 2.45), (1, .05, .02), 14, 2, .1, 'point'); [s.decal(2, (x, y, .005), X, Y, 2.6, 2.6) for x, y in ((38, -29), (31, -27), (24.6, -28.2))]
-    for p in ((27.35, -29.05, .62), (26.4, -24.9, .52), (31.6, -25.2, .02), (33.2, -30.2, .02)): s.pt('item', *p)
+    for p in ((27.52, -29.12, .62), (26.4, -24.9, .52), (31.6, -25.2, .02), (33.2, -30.2, .02)): s.pt('item', *p)
     s.pt('note', 30.2, -28.2, .02); s.pt('lurk', 29.6, -25.0, 0); s.pt('lurk', 22.6, -28.2, 0); s.pt('lurk', 36.6, -29.6, 0); return s
 
 def containment():
@@ -511,8 +511,8 @@ def containment():
     for x, y, em, c, P, gr in ((16.4, -42, 'e_white3', (.85, .95, 1), 60, 3), (30.2, -42, 'e_white3', (.85, .95, 1), 60, 3), (23, -37.6, 'black', 0, 0, 0)): s.striplight(x, y, h-.6, PI/2, 1.6, em, c or None, P, gr)
     s.light('fill', (23, -42, 5.6), (.6, .85, .7), 10, 0, 9, 'area', size_y=9)
     s.barrel(15.2, -48.9, 0, 'paint_yellow'); s.crate(31.2, -46.9, 0, .1, .8, .7, .55, 'paint'); s.crate(15.0, -35.0, 0, .2, .9, .7, .6, 'paint'); s.papers(15.5, -47, 31, -37, 40); s.heap(27.4, -37.0, 1.1, .7, .1, 26, .02, .1); [s.decal(2, (g.uniform(16, 30), g.uniform(-46, -38), .006+i*.0004), X, Y, 2.6, 2.6) for i in range(7)]; s.decal(0, (27.0, -38.6, .012), X, Y, 1.7, 1.7); s.decal(3, (25.2, -39.0, .012), X, Y, 1.2, 1.2); [s.hang((x, y, h), l, .012, .4) for x, y, l in ((19, -37, 1.6), (27.5, -46.4, 1.9), (27.8, -46.1, 1.2), (20.4, -46, 1.4))]
-    for p in ((15.0, -35.0, .62), (31.2, -46.9, .57), (15.3, -47.7, .02), (30.8, -37.0, .02)): s.pt('item', *p)
-    kit(s, 'mask', (31.1, -46.7, .55), .8); kit(s, 'mask', (18.0, -43.7, .02), 2.4); kit(s, 'pad', (33.0, -41.5, .835), .5); kit(s, 'badge', (20.6, -44.9, .012), 1.2); s.pt('note', 19.4, -46.4, .02); s.pt('lurk', 31, -45, 0); s.pt('lurk', 16, -46.6, 0); s.pt('lurk', 30.4, -39.4, 0); s.pt('lurk', 23, -46.2, 0); return s
+    for p in ((15.0, -35.0, .62), (31.45, -47.1, .57), (15.3, -47.7, .02), (30.8, -37.0, .02)): s.pt('item', *p)
+    kit(s, 'mask', (31.1, -46.7, .55), -2.2); kit(s, 'mask', (18.0, -43.7, .02), 2.4); kit(s, 'pad', (33.0, -41.5, .835), .5); kit(s, 'badge', (20.6, -44.9, .012), 1.2); s.pt('note', 19.4, -46.4, .02); s.pt('lurk', 31, -45, 0); s.pt('lurk', 16, -46.6, 0); s.pt('lurk', 30.4, -39.4, 0); s.pt('lurk', 23, -46.2, 0); return s
 SECTORS = dict(entrance=entrance, lobby=lobby, exterior=exterior, industrial=industrial, helipad=helipad, cave=cave, containment=containment)
 
 # --- the props the location sheet names, small enough to hold
@@ -526,10 +526,10 @@ def kit(s, k, p, a=0, R=None):
         elif k == 'gas': s.lathe([(.001, 0), (.13, 0), (.14, .02), (.14, .42), (.12, .5), (.05, .56), (.04, .6), (.001, .6)], 'paint_yellow', seg=18); s.lathe([(.11, .56), (.11, .68), (.1, .68), (.1, .56)], 'paint_yellow', a0=.6, a1=5.7, seg=14); s.lathe([(.02, .6), (.02, .65), (.03, .65), (.03, .67), (.001, .67)], 'brass', seg=8)
         elif k == 'pad': s.box((0, 0, .012), (.17, .24, .022), 'black', .006); s.quad((0, .02, .0245), X, Y, .14, .16, 'e_gauge0'); [s.box((q*.04, -.095, .026), (.022, .014, .004), 'steel', 0) for q in (-1, 0, 1)]
         elif k == 'hat': s.lathe([(.17, 0), (.17, .02), (.15, .08), (.1, .15), (.001, .18)], 'paint_yellow', seg=20); s.tube([(-.16, 0, .06), (-.13, 0, .2), (.13, 0, .2), (.16, 0, .06)], .012, 'black', 6, bend=.06); [s.lathe([(.001, 0), (.04, 0), (.045, .02), (.04, .045), (.001, .045)], 'paint_red', (q*.15, 0, .04), (q, 0, 0), seg=12) for q in (-1, 1)]
-def moss(s, side, x, y, w, h, n=7): # ragged growth creeping up a wall
-    g = s.rng
+def moss(s, side, x, y, w, h, n=6): # growth creeping up a wall: a cut-out layer, so its edge frays instead of ending in a line
+    g = s.rng; f = g.random() < .5; h *= 1.35; m = max(4, round(w/.25))
     with s.wall(side, x, y):
-        us = np.linspace(-w/2, w/2, 15); top = [h*(.25+.75*g.random())*(1-abs(u/w*2)**4) for u in us]; P = np.array([[(u, .012+.02*g.random()*(1-k/n), .01+top[i]*k/n) for i, u in enumerate(us)] for k in range(n+1)]); s.sheet(P, 'moss', P[..., [0, 2]]/1.2, True)
+        P = np.array([[(-w/2+w*i/m, .009, .005+h*k/n) for i in range(m+1)] for k in range(n+1)]); uv = np.array([[((1-i/m if f else i/m), k/n) for i in range(m+1)] for k in range(n+1)]); s.sheet(P, 'growth', uv, True)
 def richer(old): # the original six rooms, same plan, with what the location sheet asks for
     def medical():
         s = old['medical'](); g = s.rng

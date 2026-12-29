@@ -7,7 +7,7 @@ from scipy import ndimage as nd
 from PIL import Image
 name, OUT = sys.argv[1:3]; A = sys.argv
 opt = lambda k, d: int(A[A.index(k)+1]) if k in A else d
-GAMMA = 2.5; DEC = ('decals', 'decals2')
+GAMMA = 2.5; DEC = ('decals', 'decals2', 'growth')
 
 # --- denoiser: a separate process, because its TBB differs from Blender's
 def denoise(img):

@@ -26,8 +26,6 @@ def e_brut():
 def e_forest():
     n = 1024; p = f'{ENV}/forrest_ground_03_2k_jpg/forrest_ground_03_'; d = load(p+'diff_2k.jpg', n); v = load(p+'nor_2k.jpg', n)*2-1; r = load(p+'rough_2k.jpg', n)[..., 0]; ao = load(p+'AO_2k.jpg', n)[..., 0]
     wet = ss(-.2, 1.2, fbm(n, 2, 321)); L = d.mean(-1, keepdims=True); d = d*.45+L*.4; a = lerp(d*rgb('#b9b09a'), d*rgb('#5d5648')*.8, wet*.8); save('forest', a, v, ao, np.clip(r-.25*wet, .15, 1), 0, 80)
-def e_moss():
-    n = 1024; p = f'{ENV}/mossy_rock_2k_jpg/mossy_rock_'; d = load(p+'diff_2k.jpg', n); v = load(p+'nor_2k.jpg', n)*2-1; r = load(p+'rough_2k.jpg', n)[..., 0]; ao = load(p+'ao_2k.jpg', n)[..., 0]; save('moss', d*rgb('#c9c9b4')*.92, v, ao, np.clip(r*.85, .15, 1), 0, 80)
 def e_bark():
     n = 512; p = f'{ENV}/bark_brown_02_2k_jpg/bark_brown_02_'; d = load(p+'diff_2k.jpg', n); v = load(p+'nor_2k.jpg', n)*2-1; r = load(p+'rough_2k.jpg', n)[..., 0]; save('bark', d*rgb('#a59a8c'), v, 1, r, 0, 80)
 def e_terrazzo():
@@ -68,6 +66,13 @@ def e_fence():
     c = lerp(lerp(rgb('#555a58'), rgb('#8a8f8b'), sh), r*1.2, ss(-.2, .6, fbm(n, 1.7, 372))*.85); a = np.concatenate([np.broadcast_to(c, (n, n, 3)), al[..., None]], -1); rgba('fence', a, 512)
 def e_hazard():
     n = 256; y, x = np.mgrid[0:n, 0:n]; k = ((x+y)//64) % 2; a = lerp(rgb('#14130f'), rgb('#a9801c'), k.astype(float)); a = lerp(a, rustcol(n, 381), ss(.6, 1, fbm(n, 1.7, 382))*.8); a = lerp(a, a*.4, pat(n, 2, 383, .3, 1.2)*.6); save('hazard', a, None, 1, .5, 0, 82, True)
+def e_growth():
+    # moss and algae climbing from the floor: solid at the foot, frayed fingers, then loose spots
+    n = 1024; y, x = np.mgrid[0:n, 0:n]/n; t = 1-y; d = load(f'{ENV}/mossy_rock_2k_jpg/mossy_rock_diff_2k.jpg', n); L = d.mean(-1, keepdims=True)
+    side = ss(0, .22, x)*ss(1, .78, x); reach = side*(.42+.20*fbm(n, 2.0, 461))+.05*fbm(n, 1.3, 462, 12); f = reach-t+.10*fbm(n, 1.1, 463, 30)
+    al = ss(-.03, .09, f); spots = ss(1.25, 1.7, fbm(n, 1.5, 464, 26))*ss(-.42, -.02, f)*side; al = np.clip(np.maximum(al*(.80+.12*fbm(n, 1.2, 465, 20)), spots*.85), 0, 1)
+    c = lerp(rgb('#1c2611'), rgb('#4d5c28'), np.clip(L*1.5, 0, 1)[..., 0]*.7+.3*pat(n, 1.6, 466)); c = lerp(c, rgb('#5f5a34'), ss(.5, 1.6, fbm(n, 1.8, 467))*.5); c = c*(.65+.35*ss(0, .3, f))[..., None]
+    Image.fromarray((np.clip(np.concatenate([c, al[..., None]], -1), 0, 1)*255).astype(np.uint8), 'RGBA').save(f'{OUT}/growth.webp', quality=84, method=6); print('growth')
 def e_decals2():
     N = 2048; c = 512; at = np.zeros((N, N, 4)); FB = lambda s: ImageFont.truetype(B, s)
     def put(i, a): y, x = divmod(i, 4); at[y*c:(y+1)*c, x*c:(x+1)*c] = a

@@ -12,7 +12,7 @@
 Permainan otomatis menyelesaikannya dalam 75 detik sampai 10 menit waktu game. Itu angka pemain otomatis yang tahu peta; waktu pemain manusia belum diukur.
 
 ## Sektor
-Peron dan kereta, rumah sakit, arsip, ruang pipa dan generator, lorong banjir, Inti. Ruang pengurungan dari rancangan awal belum menjadi sektor tersendiri.
+Di dalam: peron dan kereta, lobi, rumah sakit, arsip, ruang pipa dan generator, lorong banjir, ruang kurungan, Inti. Di luar: gerbang masuk, halaman fasilitas, zona industri, helipad, gua. Misi utama tetap berlangsung di enam ruang pertama; area lain berisi persediaan, catatan, dan kadang sekering ketiga.
 
 ## Sistem utama
 | Sistem | Cara kerja |

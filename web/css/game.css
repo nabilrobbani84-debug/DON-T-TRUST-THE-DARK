@@ -40,3 +40,4 @@ h1,h2,h3{font-family:var(--c);font-weight:600;line-height:1.02;margin:0;text-wra
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .inv{align-items:center;gap:14px;margin-top:6px}.inv p{color:var(--dim);font-size:16px;max-width:44ch}claude-share[hidden]{display:none}
+body:has(#ui.shade) #touch,body:has(#ui.solid) #touch{visibility:hidden}
