@@ -45,7 +45,19 @@ Prop dari sheet yang dipasang: monitor CRT, kotak P3K merah, walkie-talkie, kart
 
 ## 4. Pengujian
 
-@@TESTS@@
+Browsernya Chromium dengan render CPU, tanpa GPU.
+
+| Uji | Perintah | Hasil |
+|---|---|---|
+| Aturan permainan, 400 kode peta, pintu, barang, titik tur | `node --test tests/sim.test.mjs` | 15 dari 15 lulus |
+| Permainan otomatis sampai tamat, data akhir | `SEEDS=4 FROM=4000 node tests/play.test.mjs`, `TOUR=3 SEEDS=4 FROM=5000 …` | 8 dari 8 selesai; snapshot terbesar 1.408 dari batas 4.096 byte |
+| Permainan otomatis, sebelum bake akhir | seed 1000, 2000, 3000 | 15 dari 15 selesai |
+| Tur: 13 tempat dan suasana, resolusi 1080p dan 4K | `node tests/tour.cjs places1`, `places2`, `options` | lulus, tanpa galat halaman |
+| Dua pemain | `node tests/coop.cjs` | lulus |
+| Mouse, keyboard, sentuhan | `node tests/input.cjs desk`, `touch` | lulus; puncak suara 0,97 dari batas 1,0 |
+| Bingkai sandbox tautan | `node tests/sandbox.cjs` | lulus |
+
+Performa: lihat [Performance_Report.md](Performance_Report.md).
 
 ## 5. Belum diuji
 
@@ -65,4 +77,4 @@ Prop dari sheet yang dipasang: monitor CRT, kotak P3K merah, walkie-talkie, kart
 
 ## 8. Gambar
 
-Sebelum: `screens/before/`. Sesudah: `screens/after/`.
+Sebelum: `screens/before/`. Sesudah: `screens/after/`: 13 lokasi (`loc_`), 7 suasana (`mood_`), 6 material (`mat_`), 6 prop (`prop_`), dan dua tangkapan asli 3840×2160 pada skala render 100 % (`4k_`). Gambar 4K dihitung perlahan oleh CPU; itu bukti resolusi, bukan bukti kelancaran.

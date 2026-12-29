@@ -56,9 +56,9 @@ def e_needles():
     twig(6, n/2, 0, n*.94, 11, 1); a = np.asarray(im)/255.; a = np.concatenate([spread(a[..., :3], a[..., 3]), a[..., 3:]], -1); rgba('needles', a, 512)
 def e_grass():
     n = 1024; im = Image.new('RGBA', (n, n), (0, 0, 0, 0)); d = ImageDraw.Draw(im); g = np.random.default_rng(361)
-    for i in range(230):
-        x = n/2+np.clip(g.normal(0, .1), -.24, .24)*n; L = g.uniform(.3, .95)*n; b = np.clip((x-n/2)/n*1.1+g.normal(0, .12), -.26, .26); w = g.uniform(5, 12); P = [(x+b*L*t*t, n-L*t) for t in np.linspace(0, 1, 9)]; c = g.random(); s = g.uniform(.5, 1); col = tuple(int(v*s) for v in ((84, 80, 42) if c < .6 else (62, 74, 36) if c < .85 else (112, 96, 60)))+(255,)
-        for j, (p, q) in enumerate(zip(P[:-1], P[1:])): d.line([p, q], fill=col, width=max(1, int(w*(1-j/9))))
+    for i in range(150): # one tight root, blades arching outwards and drooping at the tip
+        x = n/2+np.clip(g.normal(0, .035), -.08, .08)*n; o = np.clip(g.normal(0, .2), -.44, .44); L = g.uniform(.35, .97)*(1-abs(o)*.75)*n; w = g.uniform(5, 11); k = g.uniform(.05, .3)*abs(o)/.3; P = [(x+o*n*t**1.7, n-L*(t*(1+k)-k*t**3)) for t in np.linspace(0, 1, 13)]; c = g.random(); s = g.uniform(.55, 1.15); col = tuple(int(v*s) for v in ((84, 80, 42) if c < .6 else (62, 74, 36) if c < .85 else (112, 96, 60)))+(255,)
+        for j, (p, q) in enumerate(zip(P[:-1], P[1:])): d.line([p, q], fill=col, width=max(1, int(w*(1-j/13))))
     a = np.asarray(im)/255.; a = np.concatenate([spread(a[..., :3], a[..., 3]), a[..., 3:]], -1); rgba('grass', a, 512)
 def e_fence():
     # 0.6 m of chain link, 60 mm mesh

@@ -1,5 +1,7 @@
 # Laporan uji
 
+> Uji setelah peningkatan lingkungan (13 area) ada di [Documentation/Environment_Final_Report.md](../Documentation/Environment_Final_Report.md) dan [Performance_Report.md](../Documentation/Performance_Report.md). Tabel di bawah adalah uji versi pertama (enam area).
+
 Semua angka di bawah berasal dari uji yang dijalankan di lingkungan ini. Browsernya Chromium dengan **render perangkat lunak, tanpa GPU**.
 
 | Uji | Perintah | Hasil |

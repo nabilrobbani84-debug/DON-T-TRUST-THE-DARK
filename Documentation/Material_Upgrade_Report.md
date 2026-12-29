@@ -15,7 +15,7 @@ Laporan ini hanya memuat material yang benar-benar terpasang di game. Ukuran dib
 | `asphalt` | 4 m | 1K | 256 texel/m | sintesis: agregat, tambalan galian, retak yang ditutup aspal, lumpur | jalan gerbang, halaman, industri |
 | `brut` | 4 m | 1K | 256 texel/m | pindaian beton + cetakan papan bekisting, lubang pengikat, alur air | gedung, dinding, pilar, pembatas jalan |
 | `forest` | 3 m | 1K | 341 texel/m | pindaian Poly Haven `forrest_ground_03` | tanah hutan, taman |
-| `moss` | 2,5 m | 1K | 410 texel/m | pindaian Poly Haven `mossy_rock` | dinding Flooded Sector, batu |
+| `growth` | sprite | 1K | – | warna dari pindaian Poly Haven `mossy_rock`, tepi sintesis | lumut di dinding Flooded Sector |
 | `bark` | 1 m | 512 | 512 texel/m | pindaian Poly Haven `bark_brown_02` | batang pinus, akar gua, tiang kayu |
 | `terrazzo` | 2,4 m | 1K | 427 texel/m | pindaian terazo + nat dan keausan | lantai lobi |
 | `container` | 2,4 m | 1K | 427 texel/m | sintesis baja bergelombang, karat | kontainer, genset, gudang |
@@ -34,7 +34,7 @@ Bahan bercahaya baru: jendela hangat dan dingin, `blue`, `plasma`, `toxic`, `vio
 |---|---|
 | Basah dan genangan | Peta genangan per area mengubah roughness, warna, dan normal; lantai memantulkan area sekitar lewat refleksi planar. Riak hujan hanya di area terbuka. |
 | Karat, kotor, aus | Sudah ada di peta warna/roughness, ditambah noda dan lelehan karat dari atlas. |
-| Pengulangan tekstur | Aspal, tanah hutan, lantai dan dinding gua, pad, dan lumut memakai pencampuran dua skala dan arah supaya pola tidak terlihat berulang. |
+| Pengulangan tekstur | Aspal, tanah hutan, lantai dan dinding gua, serta pad memakai pencampuran dua skala dan arah supaya pola tidak terlihat berulang. |
 | Tepi tidak setajam silet | Balok, kusen, dan mesin memakai bevel 5–50 mm. |
 | Kedalaman kaca | Kaca kotor dan retak memakai lapisan terpisah; kaca bersih memantulkan cahaya. |
 
