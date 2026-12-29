@@ -14,7 +14,10 @@ uniform vec3 uLo, uSz; uniform float uUs, uTs; uniform mat4 uObj;
 in vec2 aL; out vec2 vL;
 #endif
 #ifdef PROPS
-in vec4 aC0, aC1; uniform vec4 uGrp, uK; uniform vec3 uTint[3]; out vec3 vB;
+in vec4 aC0, aC1; uniform vec4 uGrp, uK; uniform vec3 uTint[3], uT0; out vec3 vB;
+#endif
+#ifdef INST
+in vec4 iA; in vec2 iB; uniform float uWind;  // position + scale, yaw + phase
 #endif
 #ifdef SKIN
 in vec4 aJ, aW; uniform vec4 uBone[87]; uniform float uVoid; 
@@ -27,12 +30,19 @@ void main(){
   vec4 q=vec4(p,1); p=vec3(dot(r0,q),dot(r1,q),dot(r2,q)); n=vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n));
   if(uVoid>0.){ float t=floor(uTime*13.); vec3 k=vec3(sin(p.y*17.+t*4.1),sin(p.x*21.+t*2.7),sin(p.z*19.+p.y*9.+t*3.3)); p+=n*(.03+.05*k.x*k.y)*uVoid+vec3(k.z*.05*step(.86,fract(p.y*1.7+t*.37)),0,0)*uVoid*4.; }
 #endif
+#ifdef INST
+  { float c=cos(iB.x), s=sin(iB.x); p=vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s)*iA.w; n=vec3(n.x*c+n.z*s,n.y,n.z*c-n.x*s);
+    float g=uWind*(.6+.4*sin(uTime*.31+iA.x*.05)), k=INST*p.y*p.y; p.x+=k*g*(.6+sin(uTime*1.3+iB.y)+.35*sin(uTime*3.1+iB.y*2.+p.y)); p.z+=k*g*.5*cos(uTime*1.1+iB.y*1.7); p+=iA.xyz; }
+#endif
   vec4 w=uObj*vec4(p,1); vW=w.xyz; vN=mat3(uObj)*n; vT=aT*uUs*uTs;
 #ifdef ARCH
   vL=aL;
 #endif
 #ifdef PROPS
-  vec3 a=pow(aC0.rgb,vec3(2.5))*uK.x*uGrp.x, b=pow(aC1.rgb,vec3(2.5))*uK.yzw*uGrp.yzw; vB=a+b.x*uTint[0]+b.y*uTint[1]+b.z*uTint[2];
+  vec3 a=pow(aC0.rgb,vec3(2.5))*uK.x*uGrp.x*uT0, b=pow(aC1.rgb,vec3(2.5))*uK.yzw*uGrp.yzw; vB=a+b.x*uTint[0]+b.y*uTint[1]+b.z*uTint[2];
+#ifdef INST
+  vB*=(.62+.38*normalize(vN).y)*(.8+.4*fract(iB.y*3.7));
+#endif
 #endif
   gl_Position=projectionMatrix*viewMatrix*w;
 #ifdef VM
@@ -40,9 +50,10 @@ void main(){
 #endif
 }`;
 export const DEPTH_FRAG = 'precision highp float; out vec4 o; void main(){ o=vec4(1); }';
+export const DEPTH_CUT = 'precision highp float; in vec2 vT; uniform sampler2D tA; out vec4 o; void main(){ if(texture(tA,vT).a<.5) discard; o=vec4(1); }';
 export const FRAG = COMMON + /* glsl */`
 in vec3 vW, vN; in vec2 vT; out vec4 outC;
-uniform vec3 uCam; uniform float uTime; uniform vec4 uGrp, uK; uniform vec3 uTint[3]; uniform float uFog;
+uniform vec3 uCam; uniform float uTime; uniform vec4 uGrp, uK; uniform vec3 uTint[3], uT0, uFc; uniform float uFog;
 uniform vec4 uLp[6]; uniform vec3 uLc[6];            // baked lamps, used for highlights and normal-map relief only
 uniform vec4 uSp[4], uSd[4]; uniform vec3 uSc[4];    // torches: position+range, direction+cos, colour
 uniform vec4 uPp[2]; uniform vec3 uPc[2];            // flares
@@ -74,19 +85,34 @@ void main(){
 #endif
   vec4 A=vec4(uCol,1.); float ao=1., rough=uRM.x, metal=uRM.y;
 #ifdef MAPA
-  vec4 ta=texture(tA,vT); A*=ta;
+  vec4 ta=texture(tA,vT);
+ #ifdef DETILE
+  vec2 T2=vec2(vT.y,-vT.x)*.71+vec2(.37,.11); float dm=smoothstep(.38,.62,vn(vW.xz*.31)*.65+vn(vW.xz*1.3+4.)*.35); ta=mix(ta,texture(tA,T2),dm);
+ #endif
+  A*=ta;
 #endif
 #ifdef CUT
+ #ifdef INST
+  { vec2 q=fwidth(vT)*512.; A.a*=1.+.28*max(0.,log2(max(q.x,q.y))); }
+ #endif
   if(A.a<CUT) discard;
 #endif
 #ifdef DECAL
   if(A.a<.02) discard;
 #endif
 #ifdef MAPR
-  vec3 orm=texture(tR,vT).rgb; ao=orm.r; rough=orm.g; metal=orm.b*uRM.y;
+  vec3 orm=texture(tR,vT).rgb;
+ #ifdef DETILE
+  orm=mix(orm,texture(tR,T2).rgb,dm);
+ #endif
+  ao=orm.r; rough=orm.g; metal=orm.b*uRM.y;
 #endif
 #ifdef MAPN
-  if(uLite<.5){ vec3 m=texture(tN,vT).xyz*2.-1.; m.xy*=uNs; N=bump(Ng,m); }
+  if(uLite<.5){ vec3 m=texture(tN,vT).xyz*2.-1.;
+ #ifdef DETILE
+    { vec3 m2=texture(tN,T2).xyz*2.-1.; m=mix(m,vec3(-m2.y,m2.x,m2.z),dm); }
+ #endif
+    m.xy*=uNs; N=bump(Ng,m); }
 #endif
   float wet=0.;
 #ifdef GRUNGE
@@ -104,11 +130,12 @@ void main(){
     g+=(vec2(vn(p*5.+t*.7),vn(p*5.+9.-t*.6))-.5)*.05;
     for(int i=0;i<4;i++){ vec4 r=uRip[i]; vec2 d=p-r.xy; float l=length(d)+1e-3, a=r.z; float w=exp(-pow((l-a*1.15)*4.2,2.))*r.w*exp(-a*1.3); g+=d/l*cos((l-a*1.15)*26.)*w*.55; }
     vec2 u=vT+g*.22; A.rgb=texture(tA,u).rgb*uCol*vec3(.20,.34,.36); N=normalize(vec3(-g.x,1.,-g.y)); rough=.045; metal=0.; ao=1.; }
-  else { A.rgb*=mix(1.,.45,wet); rough=mix(rough,.05,wet); N=normalize(mix(N,Ng,wet*.93)); }
+  else { A.rgb*=mix(1.,.45,wet); rough=mix(rough,.05,wet); N=normalize(mix(N,Ng,wet*.93));
+    if(uWet.y>0.&&uLite<.5&&dist<22.){ vec2 g=vec2(0); for(int i=0;i<3;i++){ vec2 q=vW.xz*(2.3+float(i)*1.1)+float(i)*7.3, c=floor(q), f=fract(q)-.5; float h=h12(c+float(i)*31.), t=fract(uTime*(.8+h*.6)+h*9.); f-=(vec2(h12(c+3.1),h12(c+7.7))-.5)*.5; float d=length(f), e=d-t*.42; g+=f/(d+1e-3)*sin(e*44.)*exp(-e*e*130.)*(1.-t); } N=normalize(N+vec3(g.x,0.,g.y)*uWet.y*(.12+.5*wet)*smoothstep(22.,5.,dist)); } }
 #endif
   vec3 irr=vec3(0);
 #ifdef ARCH
-  { vec3 a=pow(texture(tL0,vL).rgb,vec3(2.5))*uK.x*uGrp.x, b=pow(texture(tL1,vL).rgb,vec3(2.5))*uK.yzw*uGrp.yzw; irr=a+b.x*uTint[0]+b.y*uTint[1]+b.z*uTint[2]; }
+  { vec3 a=pow(texture(tL0,vL).rgb,vec3(2.5))*uK.x*uGrp.x*uT0, b=pow(texture(tL1,vL).rgb,vec3(2.5))*uK.yzw*uGrp.yzw; irr=a+b.x*uTint[0]+b.y*uTint[1]+b.z*uTint[2]; }
 #endif
 #ifdef PROPS
   irr=vB;
@@ -143,21 +170,21 @@ void main(){
 #ifdef RIM
   col+=vec3(.5,.02,.01)*pow(1.-nv,3.)*uHit+vec3(.012,.016,.02)*pow(1.-nv,4.)*(.4+vn(vW.xy*9.+uTime*3.));
 #endif
-  col*=exp(-dist*uFog);
+  { float ft=exp(-dist*uFog); col=col*ft+uFc*(1.-ft); }
 #ifdef GLASS
   float ga=clamp(uRM.y+.5*pow(1.-nv,4.),0.,1.); outC=vec4(col*ga+spec*.8,ga); return;
 #endif
   outC=vec4(max(col,0.),A.a);
 }`;
 export const EMIS = COMMON + /* glsl */`
-in vec3 vW, vN; in vec2 vT; out vec4 outC; uniform vec3 uCol; uniform float uGi, uTime, uFog, uKind; uniform vec3 uCam; uniform sampler2D tA; uniform vec4 uGrp;
+in vec3 vW, vN; in vec2 vT; out vec4 outC; uniform vec3 uCol; uniform float uGi, uTime, uFog, uKind; uniform vec3 uCam, uFc; uniform sampler2D tA; uniform vec4 uGrp;
 void main(){ float g=uGi<0.?1.:uGrp[int(uGi+.5)]; vec3 c=uCol; vec2 p=vT;
   if(uKind>.5&&uKind<1.5){ float n=h12(floor(p*vec2(150,110))+floor(uTime*24.)); float b=smoothstep(.02,.0,abs(fract(p.y-uTime*.13)-.5)-.04); float e=smoothstep(.0,.06,p.x)*smoothstep(1.,.94,p.x)*smoothstep(0.,.06,p.y)*smoothstep(1.,.94,p.y); c*=(.25+.75*n+.7*b)*e; }
   if(uKind>1.5&&uKind<2.5){ vec4 t=texture(tA,vec2(p.x*.25,.5+p.y*.25)); c=mix(vec3(.9,.05,.03),vec3(2.6,2.2,2.),smoothstep(.45,.8,t.g))*uCol; }
   if(uKind>2.5&&uKind<3.5){ // flooded side of the hatch: a lit surface line, silt below
     float s=.86+.012*sin(p.x*21.+uTime*1.3)+.008*sin(p.x*47.-uTime*2.1); float d=s-p.y; vec3 deep=mix(vec3(.10,.42,.48),vec3(.015,.07,.09),smoothstep(0.,.9,d)); float fl=vn(vec2(p.x*9.+uTime*.2,p.y*30.-uTime*.5)); deep+=vec3(.25,.7,.75)*smoothstep(.05,.0,abs(d)-.012*fl)*(.4+fl); deep+=vec3(.05,.16,.18)*step(.93,h12(floor(vec2(p.x*60.,p.y*110.+uTime*3.))))*.5; float rock=vn(p*vec2(7.,9.)+3.)*.22+.05; deep*=mix(.25,1.,smoothstep(rock-.05,rock+.03,p.y)); c=(d<0.?vec3(.02,.05,.055):deep)*uCol; }
   if(uKind>3.5&&uKind<4.5){ c=texture(tA,p).rgb*uCol; }
-  c*=g; c*=exp(-length(uCam-vW)*uFog*.6); outC=vec4(c,1); }`;
+  c*=g; { float ft=exp(-length(uCam-vW)*uFog*.6); c=c*ft+uFc*(1.-ft); } outC=vec4(c,1); }`;
 export const FSQ = 'out vec2 vU; void main(){ vU=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(vU*2.-1.,0,1); }';
 export const VOL = COMMON + /* glsl */`
 in vec2 vU; out vec4 outC; uniform sampler2D tD, tGr; uniform mat4 uIVP; uniform vec3 uCam; uniform float uTime, uDen, uShOn; uniform vec4 uLv[8]; uniform vec3 uLw[8]; uniform vec4 uSp[4], uSd[4]; uniform vec3 uSc[4]; uniform vec4 uPp[2]; uniform vec3 uPc[2]; uniform sampler2DShadow tSh; uniform mat4 uShM;
@@ -188,3 +215,22 @@ void main(){ vec3 s=aS; float B=7.; vec3 p; if(uDrip>.5&&s.x>.72){ p=vec3(s.x*37
 export const DUST_F = 'precision highp float; in float vA; in vec3 vC; out vec4 o; void main(){ float r=length(gl_PointCoord-.5)*2.; o=vec4(vC*vA*smoothstep(1.,.2,r),0.); }';
 export const PUFF_V = `precision highp float; in vec2 aQ; uniform vec4 uPos; out vec2 vU; void main(){ vU=aQ; vec4 v=viewMatrix*vec4(uPos.xyz,1); v.xy+=aQ*uPos.w; gl_Position=projectionMatrix*v; }`;
 export const PUFF_F = COMMON + `in vec2 vU; out vec4 o; uniform vec4 uClr; uniform float uTime, uSeed; void main(){ float r=length(vU); float n=vn(vU*2.3+uSeed+uTime*.3)*.6+vn(vU*5.1-uTime*.4+uSeed)*.4; float a=smoothstep(1.,.1,r+n*.5-.2)*uClr.a; o=vec4(uClr.rgb*a,a*.35); }`;
+
+// ---------------------------------------------------------------- outdoors
+export const SKY_V = 'uniform vec3 uCam; out vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*viewMatrix*vec4(uCam+position*50.,1); gl_Position=vec4(p.xy,p.w*.999995,p.w); }';
+export const SKY_F = COMMON + /* glsl */`
+in vec3 vD; out vec4 outC; uniform vec3 uMoon, uFc, uSkyC; uniform float uTime, uMo, uLite;
+float fb(vec2 p){ float a=0.,k=.5; for(int i=0;i<5;i++){ a+=k*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p+3.1; k*=.5; } return a; }
+void main(){ vec3 d=normalize(vD); float y=d.y, m=dot(d,uMoon); vec3 c=mix(uFc*1.25,uSkyC,smoothstep(-.02,.55,y));
+  vec2 q=d.xz/(max(y,0.)+.16); float t=uTime*.006, n=fb(q*1.15+vec2(t,t*.4)), w=smoothstep(.36,.72,n);
+  float st=uLite>.5?0.:step(.9975,h12(floor(d.xz/(y+.35)*190.)))*smoothstep(.1,.5,y); c+=vec3(.5,.6,.75)*st*.10*(1.-w);
+  float disc=smoothstep(.99955,.99968,m); vec2 mp=(d.xz-uMoon.xz)*62.; float mare=.55+.6*fb(mp+2.); vec3 mc=vec3(1.05,1.02,.92)*disc*mare*3.2;
+  float hal=pow(max(m,0.),900.)*.5+pow(max(m,0.),60.)*.10+pow(max(m,0.),9.)*.035; float thin=fb(q*3.1-t*2.);
+  c=mix(c,uSkyC*(.55+.5*thin)+uFc*.35,w*.8); c+=vec3(.55,.68,.9)*hal*(.35+.9*thin)*(1.-w*.35); c+=mc*(1.-w*.93); c*=uMo;
+  float a=atan(d.x,d.z); for(int i=0;i<3;i++){ float f=float(i), s=22.+f*17., x=a*s+f*5.7, id=floor(x), h=h12(vec2(id,f+2.)), k=abs(fract(x)-.5)*2.; float e=(.085-.022*f)*(.55+.45*vn(vec2(a*2.6+f*9.,f)))+(.055-.012*f)*(.4+.8*h)*pow(1.-k,1.35)+.004*vn(vec2(a*240.,y*260.)); vec3 tc=uFc*mix(.85,.10,f*.5)*uMo; float cv=smoothstep(.003,-.003,y-e*mix(1.25,.72,f*.5)); c=mix(c,tc,cv); }
+  outC=vec4(max(c,0.),1); }`;
+export const RAIN_V = `precision highp float; in vec2 aQ; in vec4 iS; uniform vec3 uCam; uniform float uTime, uRain; uniform vec4 uRb[5], uSp[4], uSd[4]; uniform vec3 uSc[4], uFc; out float vA; out vec3 vC; out float vY;
+void main(){ vec3 B=vec3(20.,11.,20.), vel=vec3(1.5,-9.5-iS.w*2.5,.7); vec3 p=iS.xyz*B+vel*uTime; p=mod(p-uCam+B*.5,B)-B*.5+uCam; bool ok=false; for(int i=0;i<5;i++) if(p.x>uRb[i].x&&p.x<uRb[i].z&&-p.z>uRb[i].y&&-p.z<uRb[i].w) ok=true; if(p.y<0.) ok=false;
+  vec4 v=viewMatrix*vec4(p,1); vec3 a=mat3(viewMatrix)*normalize(vel); vec2 s=normalize(vec2(-a.y,a.x)+1e-5); float d=-v.z; float w=max(.0022,d*.0011); v.xyz+=a*aQ.y*(.17+.16*iS.w)+vec3(s*aQ.x*w,0.); gl_Position=ok&&iS.w<uRain?projectionMatrix*v:vec4(2,2,2,1);
+  vec3 c=uFc*1.5+.004; for(int i=0;i<4;i++){ if(uSc[i].x<=0.) continue; vec3 l=p-uSp[i].xyz; float e=length(l); c+=uSc[i]*smoothstep(uSd[i].w,1.,dot(l/e,uSd[i].xyz))*.075/(e*e*.35+1.); } vC=c; vA=smoothstep(.3,1.2,d)*smoothstep(10.,6.,d)*min(1.,.0022/w*1.6); vY=aQ.y; }`;
+export const RAIN_F = 'precision highp float; in float vA, vY; in vec3 vC; out vec4 o; void main(){ o=vec4(vC*vA*(1.-vY*vY),0.); }';

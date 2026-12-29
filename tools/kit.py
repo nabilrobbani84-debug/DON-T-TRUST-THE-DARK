@@ -11,6 +11,8 @@ MATS = {'floor_tile': (2.4, (.10, .095, .08)), 'wall_tile': (1.2, (.36, .34, .25
         'pipe': (1.2, (.22, .14, .1)), 'paint_white': (1.2, (.42, .41, .37)), 'paint_dark': (1.2, (.09, .085, .08)), 'paint_red': (1.0, (.3, .05, .03)), 'paint_yellow': (1.0, (.42, .29, .06)),
         'rubber': (1, (.02, .02, .02)), 'leaf': (1, (.05, .07, .025)), 'straw': (1, (.30, .21, .09)), 'paper': (1, (.5, .47, .39)), 'plush': (1, (.25, .12, .06)), 'glass': (1, (.03, .04, .04)), 'glass_dirty': (1, (.25, .27, .25)),
         'brass': (1.2, (.32, .22, .1)), 'black': (1, (.01, .01, .01)), 'decals': (1, (.2, .2, .2))}
+MATS.update({'asphalt': (4, (.075, .072, .066)), 'brut': (4, (.17, .17, .165)), 'forest': (3, (.075, .068, .052)), 'moss': (2.5, (.13, .14, .10)), 'bark': (1, (.10, .08, .06)), 'terrazzo': (2.4, (.14, .135, .12)), 'container': (2.4, (.13, .08, .06)), 'hazard': (.8, (.2, .16, .05)),
+             'needles': (1, (.03, .045, .025)), 'grass': (1, (.06, .06, .03)), 'fence': (.6, (.2, .19, .18)), 'decals2': (1, (.2, .2, .2)), 'bluetank': (1, (.05, .16, .22)), 'greentank': (1, (.03, .16, .07)), 'flesh': (1, (.2, .1, .08)), 'cavewall': (2.6, (.15, .125, .1)), 'cavefloor': (2.6, (.11, .095, .08)), 'pad': (3, (.15, .155, .155)), 'carpaint': (1.6, (.12, .1, .085))})
 def emis(name): return name.startswith('e_')
 def tile(m): return MATS[m][0] if m in MATS else 1.0
 
@@ -28,7 +30,7 @@ class Bag:
     def arrays(s): return (np.concatenate(s.v), np.concatenate(s.n), np.concatenate(s.uv), np.concatenate(s.f), np.array(s.m)) if s.c else None
 
 class Sector:
-    def __init__(s, name, box): s.name, s.bounds = name, box; s.props = Bag(); s.quads = []; s.charts = []; s.lights = []; s.col = []; s.dyn = {}; s.M = [(np.eye(3), np.zeros(3))]; s.target = s.props; s.rng = random.Random(name)
+    def __init__(s, name, box): s.name, s.bounds = name, box; s.props = Bag(); s.quads = []; s.charts = []; s.lights = []; s.col = []; s.dyn = {}; s.M = [(np.eye(3), np.zeros(3))]; s.target = s.props; s.rng = random.Random(name); s.out = 0; s.sky = None; s.inst = {}; s.occ = []
     # --- transforms
     @contextmanager
     def at(s, p=(0, 0, 0), R=None, a=0, scale=1):
@@ -134,6 +136,21 @@ class Sector:
         c, u, v = [np.asarray(q, float) for q in (c, u, v)]; n = np.cross(u, v); P = [c-u*w/2-v*h/2, c+u*w/2-v*h/2, c+u*w/2+v*h/2, c-u*w/2+v*h/2]; (a, b), (e, f) = uv; U = [(a, b), (e, b), (e, f), (a, f)]; s.emit(P, [n]*4, U, [(0, 1, 2), (0, 2, 3)], mat)
         if two: s.emit(P, [-n]*4, U, [(0, 2, 1), (0, 3, 2)], mat)
     def decal(s, cell, c, u, v, w, h): y, x = divmod(cell, 4); s.quad(np.asarray(c, float)+np.cross(np.asarray(u, float), np.asarray(v, float))*.006, u, v, w, h, 'decals', ((x/4+.002, 1-(y+1)/4+.002), ((x+1)/4-.002, 1-y/4-.002)))
+    def decal2(s, cell, c, u, v, w, h, k=1): y, x = divmod(cell, 4); s.quad(np.asarray(c, float)+np.cross(np.asarray(u, float), np.asarray(v, float))*.007*k, u, v, w, h, 'decals2', ((x/4+.002, 1-(y+1)/4+.002), ((x+1)/4-.002, 1-y/4-.002)))
+    def sun(s, d, col, P, size=.02, group=3): d = nrm(np.asarray(d, float)); c = V((s.bounds[0]+s.bounds[2])/2, (s.bounds[1]+s.bounds[3])/2, 0); s.lights.append(dict(u=[1, 0, 0], name='sun', p=(c-d*200).tolist(), col=col, P=P, g=group, size=size, size_y=None, kind='sun', d=d.tolist(), r=0, flick=0, blend=0, angle=0, spec=1, vol=0))
+    def mass(s, x0, y0, z0, x1, y1, z1, mat, faces='NSEWT', dens=1.0, holes={}): # a plain building volume, lightmapped; holes: side -> [(from, bottom, to, top)] in world x or y and z
+        W, D, H = x1-x0, y1-y0, z1-z0; hs = lambda k, f: [f(*q) for q in holes.get(k, [])]
+        if 'S' in faces: s.surf((x0, y0, z0), X, Z, W, H, mat, hs('S', lambda a, z, b, t: (a-x0, z-z0, b-x0, t-z0)), dens)
+        if 'N' in faces: s.surf((x1, y1, z0), -X, Z, W, H, mat, hs('N', lambda a, z, b, t: (x1-b, z-z0, x1-a, t-z0)), dens)
+        if 'E' in faces: s.surf((x1, y0, z0), Y, Z, D, H, mat, hs('E', lambda a, z, b, t: (a-y0, z-z0, b-y0, t-z0)), dens)
+        if 'W' in faces: s.surf((x0, y1, z0), -Y, Z, D, H, mat, hs('W', lambda a, z, b, t: (y1-b, z-z0, y1-a, t-z0)), dens)
+        if 'T' in faces: s.surf((x0, y0, z1), X, Y, W, D, mat, dens=dens*.5)
+        if 'B' in faces: s.surf((x0, y1, z0), X, -Y, W, D, mat, dens=dens)
+    def grow(s, kind, x, y, h=0, a=None, k=1.0): s.inst.setdefault(kind, []).append([round(float(x), 2), round(float(y), 2), round(float(h), 2), round(s.rng.uniform(0, 6.28) if a is None else a, 2), round(float(k), 3)])
+    def sheet(s, P, mat, uv=None, flip=False, T=None): # smooth-shaded grid of points [rows][cols][3]
+        P = np.asarray(P, float); du, dv = np.gradient(P, axis=1), np.gradient(P, axis=0); N = np.cross(du, dv); N /= np.linalg.norm(N, axis=-1, keepdims=True)+1e-9; N = -N if flip else N; r, c = P.shape[:2]; T = T or tile(mat)
+        if uv is None: L = np.cumsum(np.concatenate([np.zeros((r, 1)), np.linalg.norm(np.diff(P, axis=1), axis=-1)], 1), 1); M = np.cumsum(np.concatenate([np.zeros((1, c)), np.linalg.norm(np.diff(P, axis=0), axis=-1)], 0), 0); uv = np.stack([np.broadcast_to(L[r//2], (r, c)), np.broadcast_to(M[:, c//2:c//2+1], (r, c))], -1)/T
+        i = (np.arange(r-1)[:, None]*c+np.arange(c-1)).ravel(); F = np.concatenate([np.stack([i, i+1, i+c+1], 1), np.stack([i, i+c+1, i+c], 1)]); F = F[:, ::-1] if flip else F; s.emit(P.reshape(-1, 3), N.reshape(-1, 3), np.asarray(uv).reshape(-1, 2), F, mat)
     def light(s, name, p, col, P, group=0, size=.3, kind='area', d=(0, 0, -1), size_y=None, r=8, flick=0, blend=.6, angle=2.6, spec=1, vol=1): s.lights.append(dict(u=nrm(s.M[-1][0]@X).tolist(), name=name, p=[float(x) for x in s.M[-1][0]@np.asarray(p, float)+s.M[-1][1]], col=col, P=P, g=group, size=size, size_y=size_y, kind=kind, d=list(d), r=r, flick=flick, blend=blend, angle=angle, spec=spec, vol=vol))
     # --- assemblies
     def bolts(s, c, axis, R, n, r=.014, mat='steel'):

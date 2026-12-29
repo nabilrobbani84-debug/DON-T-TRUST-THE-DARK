@@ -76,7 +76,7 @@ class Sec(Sector):
 def station():
     s = Sec('station', (-12, 0, 13, 14)); g = s.rng; h = 3.6; TX0, TX1 = -11.6, 6.6; DOORS = [(-8, -6.5), (-1.2, .3)]
     s.surf((-12, 0, 0), X, Y, 25, 11, 'floor_tile'); s.surf((-12, 11.1, h), X, -Y, 25, 11.1, 'concrete')
-    s.room(-12, 0, 13, 11, h, 'wall_tile', None, None, {'S': [(-11, 0, -9, 2.35), (9.2, 0, 10.8, 2.35)], 'N': [(-12, 0, 13, h)], 'E': [(1.2, 0, 4.8, 2.7)]})
+    s.room(-12, 0, 13, 11, h, 'wall_tile', None, None, {'S': [(-11, 0, -9, 2.35), (9.2, 0, 10.8, 2.35)], 'N': [(-12, 0, 13, h)], 'E': [(2.2, 0, 3.8, 2.35)]})
     # train alongside the platform: outer skin, cabin and seats
     hol = [(a-TX0, .0, b-TX0, 2.12) for a, b in DOORS]+[(x-TX0, 1.0, x+1.7-TX0, 1.85) for x in (-11.1, -5.6, -3.4, 1.2, 3.6)]; W = TX1-TX0; inv = [(W-c, b, W-a, d) for a, b, c, d in hol]
     s.surf((TX0, 11, 0), X, Z, W, 2.7, 'steel_train', hol); s.surf((TX1, 11.14, 0), -X, Z, W, 2.35, 'paint_white', inv); s.surf((TX0, 11.14, .001), X, Y, W, 2.4, 'steel'); s.surf((TX0, 13.54, 2.35), X, -Y, W, 2.4, 'paint_white'); s.surf((TX0, 13.54, 0), X, Z, W, 2.35, 'paint_white')
@@ -109,17 +109,13 @@ def station():
         s.box((.62, .07, 1.12), (.3, .14, .5), 'paint', .012)
         s.box((-2.0, .05, 1.4), (.16, .09, .3), 'paint_red', .015); s.lathe([(.03, .09), (.03, .11), (.001, .115)], 'e_red0', (-2.0, 0, 1.42), Y, seg=12); s.light('call', (-2.0, .25, 1.45), (1, .06, .03), 2.2, 0, .05, 'point')
         s.box((-.2, .1, 2.95), (.5, .06, .42), 'steel'); [s.box((-.2, .13, 3.08-k*.055), (.42, .02, .02), 'black', 0) for k in range(6)]
-    s.decal(11, (7.0-.01, 9.7, 1.75), -Y, Z, 1.6, 1.6); s.decal(10, (-11.99, 7.6, 1.9), -Y, Z, 1.5, 1.5) if False else s.decal(11, (-11.995, 5.4, 1.9), Y, Z, 1.8, 1.8)
+    s.decal(11, (7.0-.01, 9.7, 1.75), -Y, Z, 1.6, 1.6); s.decal(11, (-11.995, 5.4, 1.9), Y, Z, 1.8, 1.8)
     # boarded service door next to the train
-    with s.wall('N', 6.82+.0, 11): pass
-    # folding gate and stairwell
-    s.surf((13.0, 1.2, 0), X, Y, 1.6, 3.6, 'concrete'); s.surf((14.6, 4.8, 0), -Y, Z, 3.6, 2.7, 'black'); s.surf((13, 1.2, 0), X, Z, 1.6, 2.7, 'concrete') if False else None; s.surf((14.6, 1.2, 0), -X, Z, 1.6, 2.7, 'concrete'); s.surf((13, 4.8, 0), X, Z, 1.6, 2.7, 'concrete'); s.surf((13, 4.8, 2.7), X, -Y, 1.6, 3.6, 'concrete')
-    for y in np.linspace(1.3, 4.7, 18): s.box((13.05, y, 1.32), (.03, .022, 2.6), 'paint_yellow', .003, sub=.9)
-    for i in range(17):
-        y0, y1 = 1.3+i*.2, 1.5+i*.2
-        for z in (.25, .75, 1.6, 2.1): a, b = ((y0, y1) if i % 2 else (y1, y0)); s.box((13.02, (a+b)/2, z+.25), (.008, .024, .54), 'paint_yellow', 0, R=rotx(math.atan2(.2, .5)*(-1 if a < b else 1)), sub=2)
-    s.solid(12.9, 1.2, 13.2, 4.8); [s.box((13.1+k*.35, 3, .09+k*.18), (.36, 3.6, .18), 'concrete', .01, sub=.7) for k in range(4)]
-    s.box((13.0, 3, 2.8), (.2, 3.8, .22), 'paint', .01)
+    # doorway to the lobby; the old folding gate is pushed aside beside it
+    s.doorway('E', 13, 3, 1.6, 2.35); s.decal2(8, (12.985, 3, 2.86), -Y, Z, 1.25, .92*1.25); s.decal2(1, (12.985, 5.05, 1.7), -Y, Z, 1.0, 1.0)
+    for y in np.linspace(1.35, 1.98, 9): s.box((12.86, y, 1.25), (.03, .022, 2.4), 'paint_yellow', .003, sub=.9)
+    for i in range(8): y = 1.35+i*.08; [s.box((12.83, y+.04, z+.25), (.008, .024, .5), 'paint_yellow', 0, R=rotx(.16*(1 if i % 2 else -1)), sub=2) for z in (.25, .75, 1.6, 2.0)]
+    s.solid(12.78, 1.3, 13, 2.02); s.striplight(12.3, 3, h-.55, PI/2, 1.0, 'e_white0', (.75, 1, .9), 16, 0)
     # structure
     for x in (-7, -1, 5):
         for y in (3.4, 8.2): s.column(x, y, h-.36)
@@ -145,7 +141,7 @@ def station():
     # cameras, signs
     for x, y, a in ((-11.6, .5, -.7), (6.6, 10.6, 2.6)):
         with s.at((x, y, 2.9), R=rotz(a)@rotx(-.35)): s.box((0, .1, 0), (.12, .3, .12), 'plastic', .015); s.lathe([(.045, 0), (.045, .06), (.001, .06)], 'black', (0, .25, 0), Y, seg=12); s.tube([(0, -.02, 0), (0, -.14, .16)], .018, 'steel', 6)
-    s.box((-1, 8.2-.6, 2.75), (2.4, .06, .5), 'paint_dark', .01); s.quad((-1, 7.565, 2.75), X, Z, 2.0, .42, 'decals', ((.752, .33), (.998, .43))) if False else s.decal(12, (-1, 7.565, 2.7), X, Z, .9, .9); [s.tube([(-1+q, 7.6, 3), (-1+q, 7.6, 3.4)], .01, 'steel', 5) for q in (-.9, .9)]
+    s.box((-1, 8.2-.6, 2.75), (2.4, .06, .5), 'paint_dark', .01); s.decal(12, (-1, 7.565, 2.7), X, Z, .9, .9); [s.tube([(-1+q, 7.6, 3), (-1+q, 7.6, 3.4)], .01, 'steel', 5) for q in (-.9, .9)]
     s.doorway('S', -10, 0, 2, 2.35); s.doorway('S', 10, 0, 1.6, 2.35); s.decal(9, (11.6, .012, 1.6), -X, Z, .55, .55); s.decal(2, (-3, 6.4, .006), X, Y, 2.2, 2.2); s.decal(2, (3.4, 3, .006), V(.6, .8, 0), V(-.8, .6, 0), 1.6, 1.6); s.decal(1, (-6.65, 3.2, .007), X, Y, 1.4, 1.4)
     s.pt('spawn', 2.2, 3.6, 0); s.pt('spawn', 3.4, 4.4, 0); s.pt('spawn', .9, 4.6, 0); s.pt('spawn', 2.4, 5.6, 0); s.pt('note', -3.95, 1.55, .76); s.pt('train', -3.4, 12.2, 0); s.pt('item', -11.2, 8.6, .02); s.pt('item', -4.2, 1.7, .76); s.pt('item', 5.9, 12.5, .02); s.pt('lurk', -11, 4.5, 0); s.pt('lurk', 6.3, 9.6, 0); s.pt('lurk', 12.2, 2, 0)
     return s
@@ -153,7 +149,7 @@ def station():
 def medical():
     s = Sec('medical', (-17.3, -30, -8, -.25)); g = s.rng; h = 2.95; RM = [(-8.6, -3), (-14.6, -9), (-20.6, -15), (-26.6, -21)]; DY = [(a+b)/2 for a, b in RM]
     miss = [(.6, 6.6, 1.2, 7.2), (2.4, 4.8, 3.6, 5.4), (1.8, 14.4, 2.4, 15.6), (.6, 21, 1.8, 21.6), (2.4, 24.6, 3, 25.2), (3, 10.2, 3.6, 10.8)]
-    s.room(-12, -30, -8, -.25, h, 'hosp_wall', 'hosp_floor', None, {'N': [(-11, 0, -9, 2.35)], 'S': [(-11.1, 0, -8.9, 2.35)], 'W': [(y-.55, 0, y+.55, 2.15) for y in DY], 'E': [(-14.7, 0, -13.3, 2.3)]})
+    s.room(-12, -30, -8, -.25, h, 'hosp_wall', 'hosp_floor', None, {'N': [(-11, 0, -9, 2.35)], 'S': [(-11.1, 0, -8.9, 2.35)], 'W': [(y-.55, 0, y+.55, 2.15) for y in DY]+[(y-2.4, 1.0, y-1.0, 2.05) for y in DY[1::2]], 'E': [(-14.7, 0, -13.3, 2.3)]})
     s.surf((-12, -.25, h), X, -Y, 4, 29.75, 'ceiling', miss); s.surf((-12, -.25, h+.7), X, -Y, 4, 29.75, 'concrete', dens=.5)
     for x0, y0, x1, y1 in miss:
         X0, Y0, X1, Y1 = -12+x0, -.25-y1, -12+x1, -.25-y0
@@ -161,7 +157,7 @@ def medical():
         s.pipe([(X0-.1, (Y0+Y1)/2, h+.4), (X1+.1, (Y0+Y1)/2, h+.4)], .06, 'pipe', 8); a = g.uniform(-.5, .5)
         s.box((X0+.15, Y0+.2, h-.13), (.58, .58, .015), 'plastic', .003, R=rotz(.1)@rotx(.45)); s.box((X0+g.uniform(-.3, .6), Y0+g.uniform(-.3, .6), .03), (.56, .5, .015), 'plastic', .003, R=rotz(a)@rotx(.06))
     for i, (a, b) in enumerate(RM):
-        s.room(-17.25, a, -12.25, b, 2.8, 'hosp_wall', 'hosp_floor', 'ceiling', {'E': [(DY[i]-.55, 0, DY[i]+.55, 2.15)]}); s.doorway('W', -12, DY[i], 1.1, 2.15, 'door_green'); s.box((-12.13, DY[i], 0), (.3, 1.1, .03), 'steel')
+        s.room(-17.25, a, -12.25, b, 2.8, 'hosp_wall', 'hosp_floor', 'ceiling', {'E': [(DY[i]-.55, 0, DY[i]+.55, 2.15)]+([(DY[i]-2.4, 1.0, DY[i]-1.0, 2.05)] if i % 2 else [])}); s.doorway('W', -12, DY[i], 1.1, 2.15, 'door_green'); s.box((-12.13, DY[i], 0), (.3, 1.1, .03), 'steel')
         with s.at((-11.62, DY[i]+.85, 2.4)): s.box((-.18, 0, 0), (.36, .04, .32), 'paint_dark', .006); s.decal(5+i, (-.18, -.022, 0), X, Z, .3, .3); s.decal(5+i, (-.18, .022, 0), -X, Z, .3, .3)
         with s.wall('W', -12, DY[i]-.85): s.box((0, .025, 1.2), (.09, .05, .14), 'plastic', .008); s.box((0, .055, 1.2), (.04, .02, .05), 'plastic')
     # strip fittings with louvres
@@ -270,14 +266,14 @@ def pipes():
     with s.at((10, -11.0, h)): s.tube([(0, 0, 0), (0, 0, -.3)], .012, 'steel', 6); s.lathe([(.1, -.34), (.05, -.28), (.001, -.27)], 'steel', seg=14); s.lathe([(.001, -.6), (.075, -.58), (.085, -.36), (.001, -.35)], 'e_warm0', seg=14); [s.tube([(.095*math.cos(k), .095*math.sin(k), -.34), (.085*math.cos(k), .085*math.sin(k), -.6)], .005, 'steel', 4) for k in np.arange(0, 6.2, PI/3)]; s.lathe([(.095, -.62), (.095, -.6), (.001, -.6)], 'steel', seg=14); s.light('lantern', (0, 0, -.7), (1, .78, .44), 62, 0, .12, 'point')
     s.bulkhead('E', 14, -6.2+.0, 2.35, (1, .74, .4), 16, 1, 'e_warm1'); s.striplight(10, -3.6, h-.4, 0, 1.3, 'e_white3', (1, .92, .75), 40, 3); s.light('hatch', (10, -13.6, 1.3), (.2, .7, .78), 9, 0, 1.1, 'area', d=(0, 1, 0), size_y=1.9); s.light('fill', (10, -5, 3.4), (.9, .7, .45), 5, 0, 5, 'area', size_y=8)
     s.lathe([(.06, 0), (.05, .09), (.001, .12)], 'e_red2', (6.05, -11.6+4.0, 2.7), X, seg=12); s.light('alarm', (6.4, -7.6, 2.7), (1, .05, .02), 34, 2, .1, 'point')
-    s.decal(9, (8.6, -13.985, 1.7), X, Z, .55, .55) if False else s.decal(9, (8.55, -13.985, 1.7), -X, Z, .55, .55); s.decal(2, (9.6, -7, .006), X, Y, 2.6, 2.6); s.decal(2, (10.4, -12.4, .006), X, Y, 2, 2); s.papers(7.5, -12, 12, -1, 16); s.crate(8.1, -.75, 0, .05, .7, .6, .5); s.barrel(11.9, -.8, 0, 'paint_dark')
+    s.decal(9, (8.55, -13.985, 1.7), -X, Z, .55, .55); s.decal(2, (9.6, -7, .006), X, Y, 2.6, 2.6); s.decal(2, (10.4, -12.4, .006), X, Y, 2, 2); s.papers(7.5, -12, 12, -1, 16); s.crate(8.1, -.75, 0, .05, .7, .6, .5); s.barrel(11.9, -.8, 0, 'paint_dark')
     for p in ((7.3, -.7, .02), (12.9, -6.2, .02), (6.4, -7.7, .02), (8.4, -13.5, .02), (11.4, -13.5, .02)): s.pt('item', *p)
     s.pt('note', 8.1, -.75, .52); s.pt('valve', 7.0, -2.7, .9); s.pt('valve', 6.74, -6.6, 1.55); s.pt('valve', 12.18, -7.2, .62); s.pt('lurk', 6.7, -13.4, 0); s.pt('lurk', 12, -4, 0); s.pt('lurk', 7.6, -8, 0)
     return s
 
 def flooded():
     s = Sec('flooded', (8, -30, 18, -14.25)); g = s.rng; h = 3.1
-    s.room(8, -30, 12, -14.25, h, 'rustwall', 'corefloor', 'rustwall', {'N': [(9.3, 0, 10.7, 2.35)], 'S': [(9.2, 0, 10.8, 2.35)], 'E': [(-24.6, 0, -22.4, 2.4)]}); s.room(12.25, -27, 18, -20, 2.9, 'rustwall', 'corefloor', 'rustwall', {'W': [(-24.6, 0, -22.4, 2.4)]})
+    s.room(8, -30, 12, -14.25, h, 'rustwall', 'corefloor', 'rustwall', {'N': [(9.3, 0, 10.7, 2.35)], 'S': [(9.2, 0, 10.8, 2.35)], 'E': [(-24.6, 0, -22.4, 2.4)]}); s.room(12.25, -27, 18, -20, 2.9, 'rustwall', 'corefloor', 'rustwall', {'W': [(-24.6, 0, -22.4, 2.4)], 'E': [(-24.6, 0, -23.2, 2.35)]}); s.doorway('E', 18, -23.9, 1.4, 2.35, 'rustwall')
     s.doorway('N', 10, -14.25, 1.4, 2.35, 'pipe'); s.doorway('S', 10, -30, 1.6, 2.35); s.doorway('E', 12, -23.5, 2.2, 2.4, 'rustwall'); s.box((12.13, -23.5, 0), (.3, 2.2, .03), 'steel')
     # hull ribs and plates
     for y in np.arange(-16, -29.9, -2.3):
@@ -307,7 +303,7 @@ def flooded():
 
 def core():
     s = Sec('core', (-14, -50, 14, -30.25)); g = s.rng; h = 6.4
-    s.room(-14, -50, 14, -30.25, h, 'darkmetal', 'corefloor', 'darkmetal', {'N': [(-11.1, 0, -8.9, 2.35), (9.2, 0, 10.8, 2.35)]}); s.doorway('N', -10, -30.25, 2.2, 2.35); s.doorway('N', 10, -30.25, 1.6, 2.35)
+    s.surf((-14, -30.25, h), X, -Y, 28, 19.75, 'darkmetal', [(12.6, 3.55, 15.4, 6.35)]); s.room(-14, -50, 14, -30.25, h, 'darkmetal', 'corefloor', None, {'N': [(-11.1, 0, -8.9, 2.35), (9.2, 0, 10.8, 2.35)], 'E': [(-41.6, 0, -40.0, 2.35)]}); s.doorway('N', -10, -30.25, 2.2, 2.35); s.doorway('N', 10, -30.25, 1.6, 2.35); s.doorway('E', 14, -40.8, 1.6, 2.35)
     # stacked ceiling rings
     def rings(x, y, R, z, em, P, gr, col):
         with s.at((x, y, z)):
@@ -316,7 +312,7 @@ def core():
             for k in range(40): a = k/40*2*PI; s.box((R*1.07*math.cos(a), R*1.07*math.sin(a), -.48), (.05, .1, .05), 'steel', .005, R=rotz(a))
             for k in range(8): a = k/8*2*PI+.2; s.box((R*.92*math.cos(a), R*.92*math.sin(a), -.42), (.3, .1, .1), 'steel', .01, R=rotz(a)); s.tube([(R*.5*math.cos(a), R*.5*math.sin(a), -.8), (R*.95*math.cos(a+.1), R*.95*math.sin(a+.1), -.5)], .02, 'rubber', 5, step=9)
             P and s.light('ring', (0, 0, -.95), col, P, gr, R*.5, 'area')
-    rings(0, -39.5, 5.4, h, 'e_white0', 210, 0, (.86, 1, .86)); rings(-9.6, -44.5, 2.6, h-1.1, 'e_white3', 170, 3, (.95, 1, .9)); rings(9.8, -36.2, 2.2, h-1.3, 'e_white1', 70, 1, (.95, 1, .85)); rings(9.4, -45.6, 2.4, h-1.2, 'e_white3', 150, 3, (1, .95, .8))
+    rings(-2.6, -44.4, 3.0, h-.4, 'e_white0', 120, 0, (.86, 1, .9)); rings(-10.2, -44.9, 2.3, h-1.1, 'e_white3', 170, 3, (.95, 1, .9)); rings(9.8, -36.2, 2.2, h-1.3, 'e_white1', 70, 1, (.95, 1, .85)); rings(9.4, -45.6, 2.4, h-1.2, 'e_white3', 150, 3, (1, .95, .8))
     # wall pilasters with amber slits
     for side, xs, c in (('N', (-6.4, -2, 2.4, 6.6), -30.25), ('S', (-11.5, -7, -2.4, 2.4, 7, 11.5), -50)):
         for x in xs:
@@ -360,7 +356,7 @@ def core():
         for q in (-1.6, 2.0): s.tube([(q, 0, 2.7), (q+.3, .3, 4.2), (q, .8, 6.0)], .07, 'rubber', 8, bend=.6)
     # control console: the final decision is made here
     with s.at((0, -47.2, 0), a=0):
-        s.box((0, 0, .5), (3.2, .9, 1.0), 'darkmetal', .03, sub=.6); s.box((0, .12, 1.08), (3.1, .7, .1), 'steel', .01, R=rotx(-.25), sub=.6); s.box((0, -.4, 1.5), (3.2, .2, 1.1), 'darkmetal', .03, sub=.6); [s.crt(-1.1+k*1.1, -.35, 1.3, PI, 'e_static0' if k == 1 else 'black') for k in range(3)] if False else None
+        s.box((0, 0, .5), (3.2, .9, 1.0), 'darkmetal', .03, sub=.6); s.box((0, .12, 1.08), (3.1, .7, .1), 'steel', .01, R=rotx(-.25), sub=.6); s.box((0, -.4, 1.5), (3.2, .2, 1.1), 'darkmetal', .03, sub=.6)
         for k in range(3): s.box((-1.05+k*1.05, -.28, 1.6), (.9, .06, .66), 'black', .02); s.quad((-1.05+k*1.05, -.245, 1.6), -X, Z, .82, .58, ('e_static3', 'e_static0', 'e_static3')[k])
         for k in range(26): s.box((-1.4+(k % 13)*.23, .05+.2*(k//13), 1.17-.05*(k//13)), (.06, .05, .03), g.choice(('paint_red', 'plastic', 'e_amber3', 'black', 'e_green3')), .006)
         for q in (-.35, .35): s.lathe([(.001, 0), (.2, 0), (.2, .02), (.06, .025), (.055, .05), (.001, .05)], 'steel', (q, -.27, 2.32), Y, seg=24)
@@ -390,6 +386,10 @@ def movable(): # doors, pickups, handheld tools: no baked light
     with s.dynamic('door_green', (0, 0, 0)): leaf(1.04, 2.3, 'door_green', (0, 1.62, .34, .46))
     with s.dynamic('door_ward', (0, 0, 0)): leaf(1.12, 2.14, 'door_green', (0, 1.6, .34, .46))
     with s.dynamic('door_steel', (0, 0, 0)): leaf(1.62, 2.34, 'paint'); [s.box((0, q*.05, 1.3), (1.3, .03, .1), 'steel', .01, R=roty(.5*p)) for q in (-1, 1) for p in (-1, 1)]
+    with s.dynamic('door_lobby', (0, 0, 0)):
+        for x in (-.62, .62): s.box((x, 0, 1.28), (.1, .06, 2.52), 'paint_dark', .01, sub=.6)
+        for z, k in ((.13, .24), (1.05, .08), (2.5, .1)): s.box((0, 0, z), (1.16, .06, k), 'paint_dark', .01, sub=.6)
+        s.quad((0, 0, 1.76), X, Z, 1.16, 1.36, 'glass_dirty', two=True); s.quad((0, 0, .63), X, Z, 1.16, .76, 'glass_dirty', two=True); [s.tube([(.5, q*.07, .8), (.5, q*.07, 1.4)], .015, 'steel', 7) for q in (-1, 1)]
     with s.dynamic('door_hatch', (0, 0, 0)): leaf(1.42, 2.34, 'rustwall', (0, 1.3, .9, 1.7), .11, 'e_water0', False); [s.box((q*.66, .07, z), (.1, .06, .16), 'steel', .01) for q in (-1, 1) for z in (.3, .9, 1.5, 2.1)]; s.wheel((.62-.15, .14, 1.05), Y, .11, 'steel', .01)
     with s.dynamic('boards', (0, 0, 0)): [s.box((0, k*.02, .5+k*.38), (1.7, .035, .17), 'wood', .006, R=roty(a)) for k, a in enumerate((.18, -.32, .1, -.15))]
     with s.dynamic('fuse', (0, 0, 0)): s.lathe([(.001, -.09), (.03, -.09), (.032, -.05), (.026, -.045), (.026, .045), (.032, .05), (.03, .09), (.001, .09)], 'steel', d=X, c=(0, 0, .034), seg=16); s.lathe([(.027, -.044), (.0275, .044)], 'e_fuse0', d=X, c=(0, 0, .034), seg=16)
@@ -411,3 +411,4 @@ def movable(): # doors, pickups, handheld tools: no baked light
         for q in (-1, 1): s.lathe([(.008, 0), (.01, .03), (.022, .05), (.024, .052), (.02, .05), (.006, .03)], 'steel', (q*.028, 0, .07), Z, seg=14); s.box((q*.05, 0, 0), (.012, .034, .12), 'rubber', .004)
     return s
 SECTORS = dict(station=station, medical=medical, archive=archive, pipes=pipes, flooded=flooded, core=core, movable=movable)
+import sectors_env as _env; SECTORS.update(_env.SECTORS); SECTORS.update(_env.richer(dict(SECTORS)))

@@ -1,6 +1,8 @@
 // Collision, line of sight and navigation. Pure data, no rendering: this file also runs in Node for the tests.
 // Coordinates are floor-plan metres: x east, y north. three.js space is (x, height, -y).
-export const SECTORS = ['station', 'medical', 'archive', 'pipes', 'flooded', 'core'];
+export const SECTORS = ['station', 'medical', 'archive', 'pipes', 'flooded', 'core', 'lobby', 'exterior', 'entrance', 'industrial', 'helipad', 'cave', 'containment'], OUTDOOR = new Set(['exterior', 'entrance', 'industrial', 'helipad']);
+// everything a position may be, used to range-check values from the network
+export const LIM = { x0: -20, x1: 115, y0: -52, y1: 64 };
 export const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
 export const yawTo = (dx, dy) => Math.atan2(-dx, dy), fwd = yaw => [-Math.sin(yaw), Math.cos(yaw)];
 export function rng(seed) { let a = seed >>> 0; const f = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.range = (a, b) => a + (b - a) * f(); f.int = n => Math.floor(f() * n); f.pick = a => a[Math.floor(f() * a.length)]; f.shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }; return f; }
@@ -9,19 +11,25 @@ export const DOORS = [
   { id: 'd1', x: -10, y: -.125, ax: 'x', w: 2, m: 'door_green', n: 2, a: 'station', b: 'medical' }, { id: 'd2', x: 10, y: -.125, ax: 'x', w: 1.6, m: 'door_steel', n: 1, a: 'station', b: 'pipes' },
   { id: 'd3', x: -10, y: -30.125, ax: 'x', w: 2.2, m: 'door_green', n: 2, a: 'medical', b: 'core' }, { id: 'd4', x: 10, y: -14.125, ax: 'x', w: 1.4, m: 'door_hatch', n: 1, a: 'pipes', b: 'flooded' },
   { id: 'd5', x: 10, y: -30.125, ax: 'x', w: 1.6, m: 'door_steel', n: 1, a: 'flooded', b: 'core' }, { id: 'd6', x: -7.875, y: -14, ax: 'y', w: 1.4, m: 'door_steel', n: 1, a: 'medical', b: 'archive' }, { id: 'd7', x: 5.875, y: -9, ax: 'y', w: 1.4, m: 'door_steel', n: 1, a: 'archive', b: 'pipes' },
-  ...[-5.8, -11.8, -17.8, -23.8].map((y, i) => ({ id: 'w' + (i + 1), x: -12.125, y, ax: 'y', w: 1.1, m: 'door_ward', n: 1, a: 'medical', b: 'medical', ward: i }))];
+  ...[-5.8, -11.8, -17.8, -23.8].map((y, i) => ({ id: 'w' + (i + 1), x: -12.125, y, ax: 'y', w: 1.1, m: 'door_ward', n: 1, a: 'medical', b: 'medical', ward: i })),
+  // added by the environment upgrade; older ids keep their place in the list. gap: an opening without a leaf. win: glazed, so it can be seen through while shut
+  { id: 'd8', x: 13.125, y: 3, ax: 'y', w: 1.6, m: 'door_steel', n: 1, a: 'station', b: 'lobby' }, { id: 'd9', x: 37.125, y: 9.6, ax: 'y', w: 2.6, m: 'door_lobby', n: 2, a: 'lobby', b: 'exterior', win: 1 },
+  { id: 'd10', x: 18.125, y: -23.9, ax: 'y', w: 1.4, m: 'door_hatch', n: 1, a: 'flooded', b: 'cave' }, { id: 'd11', x: 14.125, y: -40.8, ax: 'y', w: 1.6, m: 'door_steel', n: 1, a: 'core', b: 'containment' },
+  { id: 'g1', x: 77, y: 9.6, ax: 'y', w: 9, m: '', n: 0, a: 'exterior', b: 'entrance', gap: 1 }, { id: 'g2', x: 54, y: -14.1, ax: 'x', w: 7, m: '', n: 0, a: 'exterior', b: 'industrial', gap: 1 },
+  { id: 'g3', x: 60, y: 34, ax: 'x', w: 5, m: '', n: 0, a: 'exterior', b: 'helipad', gap: 1 }, { id: 'g4', x: 42.1, y: -28, ax: 'y', w: 4, m: '', n: 0, a: 'industrial', b: 'cave', gap: 1 }].filter(d => SECTORS.includes(d.a) && SECTORS.includes(d.b));
 export const TRAIN = { x0: -11.6, x1: 6.6, y0: 11.14, y1: 13.54, gaps: [[-8, -6.5], [-1.2, .3]] };
-const C = .3, X0 = -18.3, Y0 = -51, NX = 126, NY = 220;
+const C = .3, X0 = -18.3, Y0 = -51, NX = 436, NY = 380;
 export class World {
   constructor(H) { // H: { sector: header }
     this.H = H; this.box = []; for (const n of SECTORS) for (const b of H[n].col) if (b[5] > .36 && b[4] < 1.7) this.box.push({ x0: b[0], y0: b[1], x1: b[2], y1: b[3], h0: b[4], h1: b[5], see: b[4] < 1.35 && b[5] > 1.55 });
-    this.doors = DOORS.map((d, i) => { const h = .16, w = d.w / 2 + .02; return { ...d, i, open: 0, want: 0, lock: 0, boards: 0, x0: d.ax === 'x' ? d.x - w : d.x - h, x1: d.ax === 'x' ? d.x + w : d.x + h, y0: d.ax === 'x' ? d.y - h : d.y - w, y1: d.ax === 'x' ? d.y + h : d.y + w }; });
+    this.doors = DOORS.map((d, i) => { const h = .16, w = d.w / 2 + .02; return { ...d, i, open: d.gap ? 1 : 0, want: d.gap ? 1 : 0, lock: 0, boards: 0, x0: d.ax === 'x' ? d.x - w : d.x - h, x1: d.ax === 'x' ? d.x + w : d.x + h, y0: d.ax === 'x' ? d.y - h : d.y - w, y1: d.ax === 'x' ? d.y + h : d.y + w }; });
     this.shut = TRAIN.gaps.map(([a, b]) => ({ x0: a, x1: b, y0: 11, y1: 11.14, on: 0 })); this.hash = new Map(); this.box.forEach((b, i) => { for (let x = Math.floor(b.x0 - .5); x <= Math.floor(b.x1 + .5); x++) for (let y = Math.floor(b.y0 - .5); y <= Math.floor(b.y1 + .5); y++) { const k = x * 1000 + y; let l = this.hash.get(k); if (!l) this.hash.set(k, l = []); l.push(i); } }); this.none = [];
-    this.nav = new Uint8Array(NX * NY); this.nd = new Int8Array(NX * NY).fill(-1); for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x = X0 + (i + .5) * C, y = Y0 + (j + .5) * C, s = this.sector(x, y, .1); if (!s) continue; if (this.free(x, y, .27)) this.nav[j * NX + i] = this.free(x, y, .46) ? 1 : 2; for (const d of this.doors) if (x > d.x0 - .32 && x < d.x1 + .32 && y > d.y0 - .32 && y < d.y1 + .32) this.nd[j * NX + i] = d.i; }
+    this.nav = new Uint8Array(NX * NY); this.nd = new Int8Array(NX * NY).fill(-1); for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x = X0 + (i + .5) * C, y = Y0 + (j + .5) * C, s = this.sector(x, y, .1); if (!s) continue; if (this.free(x, y, .27)) this.nav[j * NX + i] = this.free(x, y, .46) ? 1 : 2; for (const d of this.doors) if (!d.gap && x > d.x0 - .32 && x < d.x1 + .32 && y > d.y0 - .32 && y < d.y1 + .32) this.nd[j * NX + i] = d.i; }
     { const st = [this.snap(2.2, 3.6)], ok = new Uint8Array(NX * NY); ok[st[0]] = 1; while (st.length) { const c = st.pop(), x = c % NX; for (const n of [x > 0 ? c - 1 : -1, x < NX - 1 ? c + 1 : -1, c - NX, c + NX]) if (n >= 0 && n < NX * NY && this.nav[n] && !ok[n]) { ok[n] = 1; st.push(n); } } for (let i = 0; i < ok.length; i++) if (!ok[i]) this.nav[i] = 0; } // pockets nobody can walk into are not floor
     this.g = new Float32Array(NX * NY); this.from = new Int32Array(NX * NY); this.stamp = new Uint32Array(NX * NY); this.done = new Uint32Array(NX * NY); this.tick = 0;
   }
   sector(x, y, m = 0) { // which sector a point is in; doorways belong to the nearer one
+    if (x > 13.125) { if (x > 37.125 && y > -14.1) return x < 77 ? (y < 34 ? 'exterior' : x > 44 && x < 78 && y < 63 ? 'helipad' : null) : y > 34 ? (x < 78 && y < 63 ? 'helipad' : null) : x < 113.5 && y > -10 && y < 30 ? 'entrance' : null; if (y > -.125) return y < 19.4 ? 'lobby' : null; if (x > 42.1) return x < 78.5 && y < -14.1 && y > -47.5 ? 'industrial' : null; if (x > 18.125 && y < -18.5 && y > -33.8) return 'cave'; if (x > 14.125 && y < -33.8) return x < 33 && y > -50.4 ? 'containment' : null; }
     if (y > -.125) return x > -12.3 && x < 13.3 && y < 13.9 + m ? 'station' : null; if (y < -30.125) return x > -14.3 && x < 14.3 && y > -50.3 ? 'core' : null; if (x < -7.875) return x > -17.6 ? 'medical' : null; if (x < 5.875) return y > -24.3 && y < -3.75 ? 'archive' : null; if (y > -14.125) return x < 14.3 ? 'pipes' : null; return x > 7.7 && (x < 12.3 || (x < 18.3 && y < -19.7 && y > -27.3)) ? 'flooded' : null;
   }
   near(x, y) { return this.hash.get(Math.floor(x) * 1000 + Math.floor(y)) || this.none; }
@@ -45,6 +53,8 @@ export class World {
     g[s] = 0; this.stamp[s] = T; F[s] = -1; add(s, h(s)); while (hp.length) { const c = pop(); if (c === t) break; if (this.done[c] === T) continue; this.done[c] = T; const x = c % NX; for (let k = 0; k < 8; k++) { const ox = [1, -1, 0, 0, 1, 1, -1, -1][k], oy = [0, 0, 1, -1, 1, -1, 1, -1][k]; if (x + ox < 0 || x + ox >= NX) continue; const n = c + oy * NX + ox; if (n < 0 || n >= NX * NY || !this.nav[n] || this.done[n] === T) continue; if (k > 3 && (!this.nav[c + ox] || !this.nav[c + oy * NX])) continue; const d = this.nd[n]; if (d >= 0 && !can(this.doors[d])) continue; const q = g[c] + (k > 3 ? 1.414 : 1) * (this.nav[n] === 2 ? 1.9 : 1) + (d >= 0 && this.doors[d].open < .5 ? 1.2 : 0); if (this.stamp[n] !== T || q < g[n]) { this.stamp[n] = T; g[n] = q; F[n] = c; add(n, q + h(n)); } } }
     if (this.stamp[t] !== T) return null; const P = []; for (let c = t; c >= 0; c = F[c]) P.push(this.xy(c)); P.reverse(); const out = [P[0]]; let i = 0; while (i < P.length - 1) { let j = Math.min(P.length - 1, i + 24); while (j > i + 1 && !this.walk(P[i].x, P[i].y, P[j].x, P[j].y)) j--; out.push(P[j]); i = j; } out.len = g[t] * C; return out;
   }
+  hops(from) { // sectors by distance from here, for loading and unloading
+    const out = [from], seen = new Set(out); for (let i = 0; i < out.length; i++) for (const d of this.doors) { const o = d.a === out[i] ? d.b : d.b === out[i] ? d.a : null; if (o && !seen.has(o)) { seen.add(o); out.push(o); } } return out; }
   link(x, y) { const c = this.snap(x, y); return c >= 0; }
   visible(from) { const out = [from], seen = new Set(out); for (let i = 0; i < out.length && i < 4; i++) for (const d of this.doors) if (!d.ward && d.a !== d.b && d.open > .01) { const o = d.a === out[i] ? d.b : d.b === out[i] ? d.a : null; if (o && !seen.has(o)) { seen.add(o); out.push(o); } } return out; }
 }
