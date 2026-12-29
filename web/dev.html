@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>dev viewer</title><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style></head><body><canvas id="c"></canvas><script type="module">
+import { Gfx, PRESETS, THREE } from './js/gfx.js';
+const q = new URLSearchParams(location.search), g = window.g = new Gfx(document.getElementById('c')); Object.assign(g.q, PRESETS[q.get('q') || 'medium']);
+g.resize(innerWidth, innerHeight, 1); await g.load(['station', 'medical', 'archive', 'pipes', 'flooded', 'core']); g.setQuality({}); window.ready = 1;
+window.shot = o => { g.cam.position.set(o.p[0], o.p[2], -o.p[1]); g.cam.lookAt(o.t[0], o.t[2], -o.t[1]); g.cam.fov = o.fov || 70; g.cam.updateProjectionMatrix(); for (const s of Object.values(g.sectors)) { s.u.uGrp.value.set(...(o.g || [1, 1, 0, 0])); s.u.uFog.value = o.den * .6; s.u.uWet.value.set(o.wet ?? .6, 0, o.sec === 'flooded' ? 1 : 0, 1); } g.post.uExp = o.exp; g.post.uDen = o.den; g.post.uGrade.set(...(o.grade || [1, 1, 1]));
+  const s = g.spots[0]; if (o.torch) { g.cam.updateMatrixWorld(); s.p.copy(g.cam.position).add(new THREE.Vector3(.2, -.2, 0).applyQuaternion(g.cam.quaternion)); s.d.set(0, 0, -1).applyQuaternion(g.cam.quaternion); s.c.set(9, 8.6, 7.8); s.range = 24; s.cos = Math.cos(.42); } else s.c.set(0, 0, 0); g.render(.05, { sec: o.sec, visible: [o.sec] }); return g.stats; };
+</script></body></html>
